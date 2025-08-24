@@ -1,29 +1,28 @@
 import { NgFor } from '@angular/common';
 import { Component, HostListener, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 import { BUTTONS, STATE } from './constants';
 import { ThemeOptionDirective } from './theme-option.directive';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, NgFor, ThemeOptionDirective],
+  imports: [NgFor, ThemeOptionDirective],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
 })
 export class App {
-   btns: any[] = BUTTONS;
+  btns = signal(BUTTONS);
 
-   // Logic properties
-  firstValue: number = 0;
-  operator: string = ''
-  allValues: string = '';
+  // Logic properties
+  firstValue = signal(0);
+  operator = signal('');
+  allValues = signal('');
 
   // Design properties
-  state: string[] = STATE;
-  option: number = 1;
-  currentOption: string = this.state[0];
+  state = signal(STATE);
+  option = signal(1);
+  currentOption = signal(this.state()[0]);
 
-  onDesignChange(){
+  onDesignChange() {
     this.changeUI();
   }
 
@@ -33,39 +32,15 @@ export class App {
     this.handleKeyboardEvent(customKey);
   }
 
-  onPress(key: string){
+  onPress(key: string) {
     this.analyzeKey(key);
   }
 
-
-  public get getAllValues(): string {
-    return this.allValues;
-  }
-
-  public get getOperator(): string {
-    return this.operator;
-  }
-
-  public get getFirstValue(): number {
-    return this.firstValue;
-  }
-
-
-
-  public get getOption(): number {
-    return this.option;
-  }
-
-  public get getCurrentOption(): string {
-    return this.currentOption;
-  }
-
   changeUI() {
-    this.option++;
-    this.option = this.option > 3 ? 1 : this.option;
-    this.currentOption = this.state[this.option - 1];
+    this.option.update((c) => c + 1);
+    this.option.update((v) => (v > 3 ? 1 : v));
+    this.currentOption.set(this.state()[this.option() - 1]);
   }
-
 
   handleKeyboardEvent(key: string) {
     switch (key) {
@@ -99,84 +74,84 @@ export class App {
       case '7':
       case '8':
       case '9':
-        this.allValues += key;
+        this.allValues.set(this.allValues() + key);
         break;
       case '.':
-        if (this.allValues.length <= 0) {
-          this.allValues += '0.'
+        if (this.allValues().length <= 0) {
+          this.allValues.set('0.');
         }
-        if (!this.allValues.includes('.')) {
-          this.allValues += key;
+        if (!this.allValues().includes('.')) {
+          this.allValues.set(this.allValues() + key);
         }
         break;
       case '+':
       case '-':
       case 'x':
       case '/':
-        if(this.operator){
-          if(key === '-'){
-            if(this.allValues[0]!== '-'){
-              this.allValues = '-'+this.allValues;
+        if (this.operator()) {
+          if (key === '-') {
+            if (this.allValues()[0] !== '-') {
+              this.allValues.update((v) => '-' + v);
               break;
             }
           }
         }
-        if (!this.operator) {
-          this.firstValue = +this.allValues;
-          this.allValues = '';
-          this.operator = key;
+        if (!this.operator()) {
+          this.firstValue.set(+this.allValues());
+          this.allValues.set('');
+          this.operator.set(key);
         } else {
-          if (this.allValues && this.allValues !== '-') {
-            this.firstValue = this.compute();
-            this.allValues = '';
+          if (this.allValues() && this.allValues() !== '-') {
+            this.firstValue.set(this.compute());
+            this.allValues.set('');
           }
-          this.operator = key;
+          this.operator.set(key);
         }
         break;
       case '=':
-        if (this.firstValue && this.allValues && this.allValues !== '-') {
-          this.allValues = String(this.compute());
-          this.operator = '';
-          this.firstValue = 0;
+        if (this.firstValue() && this.allValues() && this.allValues() !== '-') {
+          this.allValues.set(String(this.compute()));
+          this.operator.set('');
+          this.firstValue.set(0);
         }
         break;
       case 'DEL':
-        if (this.allValues) {
-          this.allValues = this.allValues.slice(0, this.allValues.length - 1);
+        if (this.allValues()) {
+          this.allValues.update((v) => v.slice(0, v.length - 1));
         }
         break;
       case 'RESET':
-        this.allValues = '';
-        this.operator = '';
-        this.firstValue = 0;
+        this.allValues.set('');
+        this.operator.set('');
+        this.firstValue.set(0);
         break;
       default:
         break;
     }
-    this.allValues = this.lengthChecker();
+    this.allValues.set(this.lengthChecker());
   }
 
   lengthChecker() {
-    if (this.allValues.length > 15) {
-      return this.allValues.slice(0, 15);
+    if (this.allValues().length > 15) {
+      return this.allValues().slice(0, 15);
     }
-    return this.allValues;
+    return this.allValues();
   }
 
   compute() {
     let ans: number = 0;
-    switch (this.operator) {
+    switch (this.operator()) {
       case '+':
-        ans = (this.firstValue + +this.allValues);
+        ans = this.firstValue() + +this.allValues();
         break;
       case '-':
-        ans = (this.firstValue - +this.allValues);
+        ans = this.firstValue() - +this.allValues();
         break;
       case 'x':
-        ans = (this.firstValue * +this.allValues);
+        ans = this.firstValue() * +this.allValues();
         break;
       case '/':
-        ans = (this.firstValue / +this.allValues);
+        ans = this.firstValue() / +this.allValues();
         break;
       default:
         break;
